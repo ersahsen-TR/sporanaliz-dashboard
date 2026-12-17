@@ -17,130 +17,16 @@ a{color:var(--cyan)}tbody tr{cursor:pointer}.grid{grid-template-columns:repeat(a
 <header><div class="brand"><div class="logo">S</div><div><div class="eyebrow">SPORANALİZ • MATCH INTELLIGENCE</div><div class="title">Bülten Dashboard</div><div class="sub">Süper Lig · Premier League · Bundesliga · La Liga · Ligue 1 — Poisson 1-X-2</div></div></div>
 <div class="actions"><button class="primary" id="refresh">↻ Verileri yenile</button><label class="upload" for="prog">Program CSV ekle</label><input type="file" id="prog" accept=".csv"><button id="export">Tahminleri CSV indir</button></div></header>
 <div class="notice" id="status">Veriler yükleniyor…</div>
-<div class="controls"><select id="program"><option value="">Tüm programlar</option></select><select id="league"><option value="">Tüm ligler</option></select><select id="when"><option value="week">Önümüzdeki 7 gün</option><option value="future">Tüm gelecek maçlar</option><option value="past">Oynanan maçlar</option></select><input type="date" id="day" style="flex:0"><select id="pick"><option value="">Tüm tercihler</option><option>1</option><option>X</option><option>2</option></select><select id="suff"><option value="">Tüm veri durumları</option><option value="yes">Yeterli</option><option value="no">Yetersiz</option></select><input id="search" placeholder="Takım ara…"></div>
+<div class="controls"><select id="model"><option value="frm">Model: son 15 maç ağırlıklı</option><option value="sez">Model: sezon (önceki)</option></select><select id="win"><option value="5">Son 5 maç</option><option value="10" selected>Son 10 maç</option><option value="15">Son 15 maç</option></select><select id="period"><option value="all">İstatistik: eksikse 2025 dahil</option><option value="2026">Yalnız 2026 yılı</option><option value="2627">Yalnız 2026/27 sezonu</option></select></div>
+<div class="controls"><select id="program"><option value="">Tüm programlar</option></select><select id="league"><option value="">Tüm ligler</option></select><select id="when"><option value="week">Önümüzdeki 7 gün</option><option value="future">Tüm gelecek maçlar</option><option value="past">Oynanan maçlar</option></select><input type="date" id="from" style="flex:0" aria-label="Başlangıç tarihi"><input type="date" id="to" style="flex:0" aria-label="Bitiş tarihi"><select id="pick"><option value="">Tüm tercihler</option><option>1</option><option>X</option><option>2</option></select><select id="suff"><option value="">Tüm veri durumları</option><option value="yes">Yeterli</option><option value="no">Yetersiz</option></select><input id="search" placeholder="Takım ara…"></div>
 <div class="grid" id="kpis"></div>
+<div class="notice">Model doğruluğu sınırlı: geriye dönük testte 1-X-2 isabeti yaklaşık %48 (yalnız lig oranları: %44). Hiçbir tahmin yüksek güvenli veya kesin değildir.</div>
 <div class="panel" id="detail"></div>
 <div class="panel"><div class="panelhead"><h2>Maç tahminleri</h2><span class="small" id="count"></span></div><div class="tablewrap"><table><thead><tr><th>Program</th><th>Lig</th><th>Tarih / saat (TR)</th><th>Maç</th><th>1</th><th>X</th><th>2</th><th>Tercih</th><th>Beklenen gol</th><th>Olası skor</th><th>Veri</th><th>Güven</th><th>Risk</th><th>Kaynak</th><th>Sonuç</th><th>Analiz durumu</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
-<div class="panel"><div class="panelhead"><h2>Model başarısı (geriye dönük test)</h2><span class="small">Oynanmış maçlar, yalnızca maç saatinden önceki sonuçlarla yeniden hesaplanır. Canlı tahmin kaydı değildir.</span></div><div id="stats"></div></div>
+<div class="panel"><div class="panelhead"><h2>Takım karşılaştırma</h2></div><div class="controls"><select id="t1"><option value="">1. takım</option></select><select id="t2"><option value="">2. takım</option></select><button id="compare">Karşılaştır</button></div></div>
+<div class="panel"><div class="panelhead"><h2>2026 maç veri özeti</h2></div><div id="summary"></div></div>
+<div class="panel"><div class="panelhead"><h2>Kayıtlı tahminler ve gerçek sonuçlar</h2></div><div id="live"></div></div>
+<div class="panel"><div class="panelhead"><h2>Geriye dönük test (2026 maçları)</h2><button id="runbt">Testi çalıştır</button></div><p class="small">Her maç yalnızca kendinden önceki sonuçlarla yeniden hesaplanır. Canlı başarı değildir. Brier ve Log Loss'ta düşük değer daha iyidir.</p><div id="bt"></div></div>
+<div class="panel" style="display:none"><div id="stats"></div></div>
 <footer>Veri: <a href="https://github.com/oladeeayo/open-matchday" target="_blank" rel="noopener">open-matchday</a> (ticari olmayan kullanım; sağlayıcı hakları saklıdır) ve <a href="https://github.com/openfootball" target="_blank" rel="noopener">openfootball</a> (CC0).<br>Güven, risk ve güçlü tahmin: 11.2.9 kuralı bekleniyor. Bahis tavsiyesi veya kazanç garantisi değildir.</footer>
-</div><script>
-const RAW='https://raw.githubusercontent.com/';
-const LEAGUES=[
-{name:'Süper Lig',om:'TUR_1_super-lig',of:'openfootball/europe/master/turkey/2026-27_tr1.txt',txt:true},
-{name:'Premier League',om:'ENG_1_premier-league',of:'openfootball/football.json/master/2026-27/en.1.json'},
-{name:'Bundesliga',om:'GER_1_bundesliga',of:'openfootball/football.json/master/2026-27/de.1.json'},
-{name:'La Liga',om:'ESP_1_la-liga',of:'openfootball/football.json/master/2026-27/es.1.json'},
-{name:'Ligue 1',om:'FRA_1_ligue-1',of:'openfootball/football.json/master/2026-27/fr.1.json'}];
-const norm=s=>String(s??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]+/g,'');
-// Takım adı eşleştirme: farklı kaynak yazımları tek anahtara indirgenir.
-const KEYS=['amed','kasimpasa','konyaspor','basaksehir','galatasaray','genclerbirligi','samsunspor','besiktas','trabzonspor','fenerbahce','goztepe','eyupspor','erzurum','alanyaspor','corum','gaziantep','rizespor','kocaelispor',
-'arsenal','astonvilla','bournemouth','brentford','brighton','chelsea','coventry','crystalpalace','everton','fulham','hull','ipswich','leeds','liverpool','newcastle','sunderland',
-'bayern','werder','mainz','koln','leverkusen','frankfurt','augsburg','paderborn','elversberg','hamburg','leipzig','dortmund','freiburg','stuttgart','unionberlin','hoffenheim','schalke',
-'osasuna','celta','alaves','elche','barcelona','getafe','levante','malaga','racing','deportivo','espanyol','vallecano','betis','realmadrid','sociedad','sevilla','valencia','villarreal',
-'auxerre','monaco','angers','troyes','lorient','lille','lemans','nice','lyon','marseille','parisfc','lens','strasbourg','brest','rennais','toulouse'];
-const ALIAS=[[/havre/,'lehavre'],[/manchestercity|^mancity$/,'mancity'],[/manchesterunited|^manutd$/,'manutd'],[/nottingham|nottm/,'forest'],[/tottenham|^spurs$/,'spurs'],[/gladbach/,'gladbach'],[/espanyol/,'espanyol'],[/lens/,'lens'],[/athletic(club|bilbao)/,'athletic'],[/atletico/,'atletico'],[/deportivoalaves/,'alaves'],[/parissaintgermain|^psg$/,'psg'],[/staderennais|^rennes$/,'rennais']];
-function key(n){const s=norm(n);for(const[r,k]of ALIAS)if(r.test(s))return k;return KEYS.find(k=>s.includes(k))||s}
-function parseCSV(t){t=t.replace(/^\uFEFF/,'');const first=t.split(/\r?\n/).find(x=>x.trim())||'',d=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(x==='"'){if(q&&t[i+1]==='"'){c+='"';i++}else q=!q}else if(x===d&&!q){r.push(c);c=''}else if((x==='\n'||x==='\r')&&!q){if(x==='\r'&&t[i+1]==='\n')i++;r.push(c);if(r.some(z=>z.trim()))rows.push(r);r=[];c=''}else c+=x}r.push(c);if(r.some(z=>z.trim()))rows.push(r);const h=(rows.shift()||[]).map(x=>x.trim());return rows.map(a=>Object.fromEntries(h.map((k,i)=>[k,String(a[i]??'').trim()])))}
-// open-matchday saatleri UTC+1; Türkiye = +2 saat.
-function omDate(d,t){const[y,m,g]=d.split('-').map(Number),[h,mi]=(t||'12:00').split(':').map(Number);return new Date(Date.UTC(y,m-1,g,h-1,mi))}
-const trDay=d=>new Date(+d+3*36e5).toISOString().slice(0,10);
-const trTime=d=>new Date(+d+3*36e5).toISOString().slice(11,16);
-const dmy=s=>s.split('-').reverse().join('.');
-const MONTH={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
-function parseTxt(t){const out=[];let date='';for(const line of t.split(/\r?\n/)){let m=line.match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\w{3}) (\d+)/);if(m){const mo=MONTH[m[1]];date=`${mo>=7?2026:2027}-${String(mo).padStart(2,'0')}-${m[2].padStart(2,'0')}`;continue}
-m=line.match(/^\s+(?:\d{1,2}:\d{2}\s+)?(\S.*?)\s{2,}(\d+)-(\d+)(?:\s+\([\d-]+\))?\s{2,}(\S.*?)\s*$/);if(m){out.push({date,home:m[1],away:m[4],hg:+m[2],ag:+m[3]});continue}
-m=line.match(/^\s+(?:\d{1,2}:\d{2}\s+)?(\S.*?)\s+v\s+(\S.*?)\s*$/);if(m&&date)out.push({date,home:m[1],away:m[2]})}return out}
-function parseJson(t){return JSON.parse(t).matches.map(x=>{const ft=Array.isArray(x.score)?x.score:x.score?.ft;return{date:x.date,home:x.team1,away:x.team2,hg:ft?.[0],ag:ft?.[1]}})}
-async function get(u){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(r.status+' '+u);return r.text()}
-let matches=[],programs=[],problems=[],loadedAt=null,buildAt='',selected=null;
-const manual=(()=>{try{return JSON.parse(localStorage.getItem('sa_results'))||{}}catch(e){return{}}})();
-function saveManual(){try{localStorage.setItem('sa_results',JSON.stringify(manual))}catch(e){}}
-async function loadLeague(L){const base=RAW+'oladeeayo/open-matchday/master/data/'+L.om+'/';
-const[res,fix]=await Promise.all([get(base+'results_2627.csv'),get(base+'fixtures_2627.csv')]);
-let other=[];try{const t=await get(RAW+L.of);other=L.txt?parseTxt(t):parseJson(t)}catch(e){problems.push(L.name+': openfootball okunamadı, çapraz kontrol yapılamadı.')}
-const idx=new Map(other.map(x=>[key(x.home)+'|'+key(x.away),x]));
-const seen=new Map();
-const add=(x,played)=>{const id=L.name+'|'+key(x.home)+'|'+key(x.away);const m={id,league:L.name,home:x.home,away:x.away,date:omDate(x.date,x.time),hg:played&&x.ft_home!==''?+x.ft_home:null,ag:played&&x.ft_away!==''?+x.ft_away:null,program:''};
-const o=idx.get(key(x.home)+'|'+key(x.away));
-if(!o){m.check='tek';m.note='Yalnız open-matchday'}
-else if(m.hg!=null&&o.hg!=null){if(m.hg===o.hg&&m.ag===o.ag){m.check='ok';m.note='İki kaynakta skor aynı'}else{m.check='conflict';m.note=`Skor çelişkisi: ${m.hg}-${m.ag} / openfootball ${o.hg}-${o.ag}`}}
-else if(m.hg!=null){m.check='tek';m.note='Skor yalnız open-matchday’de'}
-else if(o.date===x.date){m.check='ok';m.note='Tarih iki kaynakta aynı'}
-else{m.check='date';m.note=`Tarih farkı: openfootball ${dmy(o.date)}`}
-if(!seen.has(id)||played)seen.set(id,m)};
-parseCSV(fix).forEach(x=>add(x,false));parseCSV(res).forEach(x=>add(x,true));
-return[...seen.values()]}
-function poisson(l,k){if(l===0)return k===0?1:0;let log=-l+k*Math.log(l);for(let i=2;i<=k;i++)log-=Math.log(i);return Math.exp(log)}
-// SporAnaliz web sürümündeki Poisson çekirdeği; formül ve sabitler değiştirilmedi.
-const WAIT='11.2.9 kuralı bekleniyor';
-const srcLabel=m=>m.check==='ok'?'İki kaynak':m.check==='date'?'Tarih farkı':m.check==='conflict'?'Skor çelişkisi':'Tek kaynak';
-function predict(f){const gap=matches.some(x=>x.league===f.league&&x.hg==null&&x.date<f.date&&+x.date<Date.now()-36*36e5&&[key(x.home),key(x.away)].some(k=>k===key(f.home)||k===key(f.away)));
-if(gap)return{reason:'Takımın oynanmış görünen bir maçının sonucu kaynakta yok.'};
-if(f.check==='conflict')return{reason:'Kaynaklar skor konusunda çelişiyor.'};
-const h=matches.filter(x=>x.league===f.league&&x.hg!=null&&x.check!=='conflict'&&x.date<f.date);
-if(h.length<30)return{reason:`Ligde ${h.length} uygun geçmiş maç var; en az 30 gerekli.`};
-const lh=h.reduce((a,x)=>a+x.hg,0)/h.length,la=h.reduce((a,x)=>a+x.ag,0)/h.length;if(lh<=0||la<=0)return{reason:'Lig gol ortalaması hesaplanamadı.'};
-const H=key(f.home),A=key(f.away);let hn=0,hf=0,ha=0,hall=0,an=0,af=0,aa=0,aall=0;
-for(const x of h){const xh=key(x.home),xa=key(x.away);if(xh===H){hn++;hf+=x.hg;ha+=x.ag;hall++}else if(xa===H)hall++;if(xa===A){an++;af+=x.ag;aa+=x.hg;aall++}else if(xh===A)aall++}
-if(hall<5||aall<5)return{reason:`Takım geçmişi yetersiz (ev ${hall}/5, dep ${aall}/5).`};
-const k=5,sm=(t,n,p)=>(t+k*p)/(n+k),lamH=sm(hf,hn,lh)*sm(aa,an,lh)/lh,lamA=sm(af,an,la)*sm(ha,hn,la)/la,ph=[],pa=[];
-for(let i=0;i<=15;i++){ph.push(poisson(lamH,i));pa.push(poisson(lamA,i))}
-if(1-ph.reduce((a,b)=>a+b,0)*pa.reduce((a,b)=>a+b,0)>1e-4)return{reason:'Poisson kuyruk toleransı aşıldı.'};
-let p1=0,px=0,p2=0;const cells=[];for(let i=0;i<=15;i++)for(let j=0;j<=15;j++){const p=ph[i]*pa[j];cells.push([p,i+'-'+j]);if(i>j)p1+=p;else if(i===j)px+=p;else p2+=p}
-const sum=p1+px+p2;p1/=sum;px/=sum;p2/=sum;cells.sort((a,b)=>b[0]-a[0]);
-return{p1:p1*100,px:px*100,p2:p2*100,lamH,lamA,top:cells.slice(0,3).map(c=>[c[1],c[0]/sum*100]),pick:[['1',p1],['X',px],['2',p2]].sort((a,b)=>b[1]-a[1])[0][0],n:h.length,teamN:`${hall}/${aall}`}}
-const $=id=>document.getElementById(id);
-const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
-const pc=v=>v==null?'—':v.toFixed(1).replace('.',',')+'%';
-const score=m=>m.hg!=null?[m.hg,m.ag]:manual[m.id]||null;
-const outcome=s=>s[0]>s[1]?'1':s[0]<s[1]?'2':'X';
-function applyPrograms(){matches.forEach(m=>{const p=programs.find(p=>p.k===m.league+'|'+key(m.home)+'|'+key(m.away));m.program=p?p.code:''});
-const s=$('program'),old=s.value;s.length=1;[...new Set(programs.map(p=>p.code))].forEach(c=>s.add(new Option(c,c)));s.value=old}
-async function load(){$('status').textContent='Veriler yükleniyor…';problems=[];
-const got=await Promise.all(LEAGUES.map(L=>loadLeague(L).catch(e=>{problems.push(L.name+': veri alınamadı ('+e.message.slice(0,3)+').');return[]})));
-matches=got.flat().sort((a,b)=>a.date-b.date);try{buildAt=JSON.parse(await get(RAW+'oladeeayo/open-matchday/master/build_summary.json')).generated_utc||''}catch(e){}
-loadedAt=new Date();matches.forEach(m=>Object.assign(m,predict(m)));applyPrograms();render()}
-function visible(){const now=Date.now(),w=$('when').value,day=$('day').value,q=norm($('search').value);return matches.filter(m=>{
-const played=score(m)!=null,t=+m.date;
-if(day){if(trDay(m.date)!==day)return false}else if(w==='past'){if(!played)return false}else{if(m.hg!=null||t<now-3*36e5)return false;if(w==='week'&&t>now+7*864e5)return false}
-if($('league').value&&m.league!==$('league').value)return false;if($('program').value&&m.program!==$('program').value)return false;
-if($('pick').value&&m.pick!==$('pick').value)return false;if($('suff').value&&(($('suff').value==='yes')!==!!m.pick))return false;
-return!q||norm(m.home+m.away).includes(q)})}
-function status(m){if(!m.pick)return['Veri yetersiz: '+m.reason,'warn'];if(m.check==='conflict')return[m.note,'bad'];if(m.check==='date')return['Analiz edildi · '+m.note,'warn'];return['Analiz edildi · '+m.note,m.check==='ok'?'ok':'']}
-function render(){const rows=visible();if($('when').value==='past')rows.reverse();
-const done=rows.filter(m=>m.pick),waiting=done.filter(m=>score(m)==null);
-$('kpis').replaceChildren(...[['Toplam maç',rows.length],['Analiz edilen',done.length],['Sonuç bekleyen tahmin',waiting.length],['Veri yetersiz',rows.length-done.length],['Güçlü tahmin',WAIT],['Veri güncellemesi',buildAt?new Date(buildAt).toLocaleString('tr-TR'):'—','open-matchday derlemesi'],['Son analiz',loadedAt?loadedAt.toLocaleTimeString('tr-TR'):'—']].map(([l,v,f])=>{const c=el('div',null,'card'),val=el('div',v,'kvalue');if(String(v).length>8)val.style.fontSize='18px';c.append(el('div',l,'klabel'),val,el('div',f||'','kfoot'));return c}));
-const last=matches.filter(m=>m.hg!=null).reduce((a,m)=>!a||m.date>a?m.date:a,null);
-const stale=buildAt&&Date.now()-Date.parse(buildAt)>48*36e5;
-$('status').textContent=(stale?'UYARI: open-matchday 48 saatten uzun süredir güncellenmedi. ':'')+(problems.length?problems.join(' ')+' ':'')+(last?`Son sonuç: ${dmy(trDay(last))}. Çelişkili skor: ${matches.filter(m=>m.check==='conflict').length}. Kaynaklar günde bir güncellenir; canlı skor değildir.`:'Geçmiş sonuç yüklenemedi.');
-$('count').textContent=rows.length+' maç · ayrıntı için satıra tıkla';
-const b=$('tbody');b.replaceChildren();if(!rows.length){const td=el('td','Filtreye uygun maç yok.','empty');td.colSpan=16;const tr=el('tr');tr.append(td);b.append(tr)}
-for(const m of rows){const s=score(m),tr=el('tr'),[txt,cls]=status(m);
-[m.program||'—',m.league,dmy(trDay(m.date))+' '+trTime(m.date),m.home+' – '+m.away,pc(m.p1),pc(m.px),pc(m.p2),m.pick||'—',m.pick?m.lamH.toFixed(2)+' – '+m.lamA.toFixed(2):'—',m.pick?m.top[0][0]:'—',m.pick?'Yeterli':'Yetersiz',WAIT,WAIT,srcLabel(m),s?`${s[0]}-${s[1]}`+(m.pick?(outcome(s)===m.pick?' ✓':' ✗'):''):'—'].forEach((v,i)=>tr.append(el('td',v,i===3?'team':i>3&&i<7?'prob':'')));
-const td=el('td');td.append(el('span',txt,'pill '+cls));tr.append(td);tr.onclick=()=>{selected=m.id;detail();$('detail').scrollIntoView({behavior:'smooth'})};b.append(tr)}
-stats()}
-function form(team,before,where){const k=key(team);const l=matches.filter(x=>x.hg!=null&&x.date<before&&(where==='h'?key(x.home)===k:where==='a'?key(x.away)===k:key(x.home)===k||key(x.away)===k)).slice(-5).reverse();
-return l.map(x=>`${dmy(trDay(x.date))}  ${x.home} ${x.hg}-${x.ag} ${x.away}`)}
-function detail(){const m=matches.find(x=>x.id===selected),d=$('detail');if(!m){d.style.display='none';return}d.style.display='block';
-const head=el('div',null,'panelhead'),close=el('button','Kapat');close.onclick=()=>{selected=null;detail()};head.append(el('h2',`${m.home} – ${m.away} · ${dmy(trDay(m.date))} ${trTime(m.date)}`),close);
-const cols=el('div',null,'cols');const col=(t,lines)=>{const c=el('div');c.append(el('h3',t),...(lines.length?lines:['Kayıt yok']).map(x=>el('p',x,'small')));cols.append(c)};
-col('Model',m.pick?['Güven: '+WAIT,'Risk: '+WAIT,`1: ${pc(m.p1)}  X: ${pc(m.px)}  2: ${pc(m.p2)}`,`Beklenen gol: ${m.lamH.toFixed(2)} – ${m.lamA.toFixed(2)}`,'En olası 3 skor: '+m.top.map(t=>`${t[0]} (${pc(t[1])})`).join(', '),`Kullanılan lig maçı: ${m.n}; takım maçları: ${m.teamN}`,m.note]:[m.reason,m.note]);
-col(m.home+' · son 5',form(m.home,m.date));col(m.home+' · iç saha',form(m.home,m.date,'h'));col(m.away+' · son 5',form(m.away,m.date));col(m.away+' · deplasman',form(m.away,m.date,'a'));
-d.replaceChildren(head,cols);
-if(m.hg==null){const box=el('div',null,'controls'),a=el('input'),b=el('input'),save=el('button','Sonucu kaydet'),del=el('button','Sil');a.type=b.type='number';a.min=b.min=0;const s=manual[m.id];if(s){a.value=s[0];b.value=s[1]}
-save.onclick=()=>{const x=a.valueAsNumber,y=b.valueAsNumber;if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0)return;manual[m.id]=[x,y];saveManual();render();detail()};del.onclick=()=>{delete manual[m.id];saveManual();render();detail()};
-box.append(el('span','Gerçekleşen sonuç (yalnız bu tarayıcıda saklanır):','small'),a,b,save,del);d.append(box)}}
-function stats(){const lg=$('league').value,done=matches.filter(m=>m.pick&&score(m)&&(!lg||m.league===lg)&&m.check!=='conflict');
-const t=el('table');t.style.minWidth='0';const add=(label,list)=>{const hit=list.filter(m=>outcome(score(m))===m.pick).length,tr=el('tr');[label,list.length,hit,list.length?pc(hit/list.length*100):'—'].forEach(v=>tr.append(el('td',v)));t.append(tr)};
-const h=el('tr');['Grup','Maç','İsabet','Oran'].forEach(v=>h.append(el('th',v)));t.append(h);add('Tümü',done);['1','X','2'].forEach(p=>add('Tercih '+p,done.filter(m=>m.pick===p)));LEAGUES.forEach(L=>add(L.name,done.filter(m=>m.league===L.name)));
-$('stats').replaceChildren(t)}
-$('prog').onchange=async e=>{const f=e.target.files[0];if(!f)return;const rows=parseCSV(await f.text());let ok=0,bad=0;
-for(const r of rows){const lg=norm(r['Lig']).includes('superlig')?'Süper Lig':r['Lig'],k=lg+'|'+key(r['Ev sahibi'])+'|'+key(r['Deplasman']);if(matches.some(m=>m.id===k)){programs=programs.filter(p=>p.k!==k);programs.push({k,code:r['Program kodu']||f.name});ok++}else bad++}
-applyPrograms();$('program').value=rows[0]?.['Program kodu']||'';$('when').value='future';render();$('status').textContent=`Program yüklendi: ${ok} maç eşleşti, ${bad} eşleşmedi.`;e.target.value=''};
-$('export').onclick=()=>{const rows=[['Program','Lig','Tarih','Saat (TR)','Ev sahibi','Deplasman','1','X','2','Model tercihi','Ev gol beklentisi','Dep gol beklentisi','Skor 1','Skor 2','Skor 3','Güven','Risk','Kaynak','Sonuç','Durum']];
-for(const m of visible()){const s=score(m);rows.push([m.program,m.league,dmy(trDay(m.date)),trTime(m.date),m.home,m.away,m.p1?.toFixed(2)??'',m.px?.toFixed(2)??'',m.p2?.toFixed(2)??'',m.pick||'',m.lamH?.toFixed(3)??'',m.lamA?.toFixed(3)??'',...(m.top?m.top.map(t=>t[0]):['','','']),WAIT,WAIT,srcLabel(m),s?s.join('-'):'',status(m)[0]])}
-const a=el('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='SporAnaliz_Tahminler.csv';document.body.append(a);a.click();a.remove()};
-LEAGUES.forEach(L=>$('league').add(new Option(L.name,L.name)));
-['program','league','when','pick','suff'].forEach(id=>$(id).onchange=()=>{if(id==='when')$('day').value='';render()});$('day').onchange=render;$('search').oninput=render;$('refresh').onclick=load;load();
-
-</script></body></html>
+</div><script src="engine.js"></script><script src="app.js"></script></body></html>
