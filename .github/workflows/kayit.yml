@@ -1,6 +1,11 @@
 name: Tahmin kaydi
 
 on:
+  schedule:
+    # GitHub cron UTC calisir. Turkiye UTC+3 (yil boyu, yaz saati yok).
+    - cron: '17 6 * * *'    # 09:17 TR
+    - cron: '17 9 * * *'    # 12:17 TR
+    - cron: '17 14 * * *'   # 17:17 TR
   workflow_dispatch:
 
 permissions: {}            # varsayilan: hicbir izin yok
