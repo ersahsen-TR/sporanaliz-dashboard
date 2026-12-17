@@ -15,8 +15,14 @@ matches=got.flat().sort((a,b)=>a.date-b.date);try{buildAt=JSON.parse(await get(R
 loadedAt=new Date();matches.forEach(m=>{m.sez=predict(m)});
 problems.push(...await loadExtra());
 matches.forEach(m=>{const blocked=m.sez.reason&&/sonucu kaynakta yok|çelişiyor/.test(m.sez.reason);m.frm=blocked?{reason:m.sez.reason}:predictForm(m)});
-try{const r=await fetch('tahmin_kayitlari.json',{cache:'no-cache'});ledger=r.ok?(await r.json()).kayitlar:[]}catch(e){ledger=[]}
+ledger=await readLedger();
 applyModel();applyPrograms();teamLists();summary();live();testRows=null;$('bt').replaceChildren();render()}
+// Kayıt defteri doğrudan depodan okunur (Pages kopyası workflow commit'lerinden sonra güncellenmez).
+// Önce GitHub API, olmazsa raw adresi; ikisi de önbelleksiz. Eski Pages kopyasına düşülmez.
+async function readLedger(){const repo='ersahsen-TR/sporanaliz-dashboard';
+for(const[u,h]of[['https://api.github.com/repos/'+repo+'/contents/tahmin_kayitlari.json?ref=main',{Accept:'application/vnd.github.raw+json'}],['https://raw.githubusercontent.com/'+repo+'/main/tahmin_kayitlari.json?t='+Date.now(),{}]]){
+try{const r=await fetch(u,{cache:'no-store',headers:h});if(r.ok){const k=(await r.json()).kayitlar;if(Array.isArray(k))return k}}catch(e){}}
+problems.push('Tahmin kayıt defteri depodan okunamadı.');return[]}
 const FIELDS=['reason','p1','px','p2','lamH','lamA','top','pick','n','teamN','o15','o25','o35','btts','ht','corners','level','nH','nA'];
 function applyModel(){const f=$('model').value==='frm';matches.forEach(m=>{FIELDS.forEach(k=>delete m[k]);Object.assign(m,f?m.frm:m.sez)})}
 function visible(){const now=Date.now(),w=$('when').value,from=$('from').value,to=$('to').value,q=norm($('search').value);return matches.filter(m=>{
